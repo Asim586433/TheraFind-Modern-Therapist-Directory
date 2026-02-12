@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+    <title>TheraFind · Modern Therapist Directory</title>
+    <style>
+        /* ---------- GLOBAL & RESET ---------- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background: #f6f9fc;
+            color: #1a2e3b;
+            line-height: 1.5;
+            padding: 1.5rem;
+            min-height: 100vh;
+        }
+
+        .app-wrapper {
+            max-width: 1440px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 2rem;
+            box-shadow: 0 15px 35px rgba(0,20,30,0.05);
+            padding: 2rem 1.8rem;
+        }
+
+        h1, h2, h3 {
+            font-weight: 600;
+            letter-spacing: -0.01em;
+        }
+
+        h1 {
+            font-size: 1.95rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 0.2rem;
+            color: #0b4f6c;
+        }
+
+        .subhead {
+            color: #4a6572;
+            margin-bottom: 2rem;
+            border-bottom: 2px solid #e6f0f5;
+            padding-bottom: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        /* ---------- ADMIN TOGGLE ---------- */
+        .admin-toggle {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            background: #ecf3f7;
+            padding: 0.5rem 1.2rem;
+            border-radius: 40px;
+            font-weight: 500;
+        }
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 52px;
+            height: 26px;
+            margin-left: 0.25rem;
+        }
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #b0c9d3;
+            transition: 0.2s;
+            border-radius: 34px;
+        }
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 20px;
+            width: 20px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: 0.2s;
+            border-radius: 50%;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        input:checked + .slider {
+            background-color: #0f7b9e;
+        }
+        input:checked + .slider:before {
+            transform: translateX(26px);
+        }
+
+        /* ---------- LAYOUT: STICKY DESKTOP SIDEBAR / COLLAPSE MOBILE ---------- */
+        .dashboard {
+            display: flex;
+            gap: 2rem;
+            flex-direction: column;
+        }
+        @media (min-width: 1024px) {
+            .dashboard {
+                flex-direction: row;
+            }
+            .filters-section {
+                flex: 0 0 280px;
+                position: sticky;
+                top: 1.5rem;
+                align-self: start;
+                height: fit-content;
+            }
+            .directory-section {
+                flex: 1;
+            }
+        }
+
+        /* ---------- FILTER CARD (COLLAPSIBLE ON MOBILE) ---------- */
+        .filters-card {
+            background: #f3f8fb;
+            border-radius: 24px;
+            padding: 1.6rem 1.5rem;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.02);
+            transition: all 0.2s;
+        }
+        .filter-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+        .filter-header h2 {
+            font-size: 1.3rem;
+            color: #0b4f6c;
+        }
+        .collapse-btn {
+            display: block;
+            background: none;
+            border: none;
+            font-size: 1.4rem;
+            color: #2c6c80;
+            cursor: pointer;
+            padding: 0.2rem 0.6rem;
+            border-radius: 30px;
+            background: white;
+        }
+        @media (min-width: 1024px) {
+            .collapse-btn {
+                display: none;  /* no collapse needed on desktop */
+            }
+        }
+        .filter-group {
+            margin-bottom: 1.5rem;
+        }
+        .filter-group label {
+            font-weight: 600;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            color: #2c5f73;
+            display: block;
+            margin-bottom: 0.5rem;
+        }
+        .filter-options {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+        .filter-options button {
+            background: white;
+            border: 1px solid #cde0e7;
+            padding: 0.45rem 1.2rem;
+            border-radius: 30px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: #1e4a5b;
+            cursor: pointer;
+            transition: 0.1s;
+        }
+        .filter-options button.active {
+            background: #0f7b9e;
+            border-color: #0f7b9e;
+            color: white;
+        }
+        .search-input {
+            width: 100%;
+            padding: 0.8rem 1.2rem;
+            border: 1px solid #cde0e7;
+            border-radius: 40px;
+            font-size: 0.95rem;
+            background: white;
+            transition: 0.2s;
+            margin-bottom: 1.2rem;
+        }
+        .search-input:focus {
+            border-color: #0f7b9e;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(15,123,158,0.1);
+        }
+        .result-count {
+            background: white;
+            padding: 0.5rem 1rem;
+            border-radius: 30px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: #0b4f6c;
+        }
+        .clear-btn {
+            background: transparent;
+            border: 1px solid #8ea9b4;
+            color: #1e4a5b;
+            padding: 0.5rem 1.2rem;
+            border-radius: 30px;
+            font-weight: 500;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: 0.15s;
+            margin-top: 0.25rem;
+        }
+        .clear-btn:hover {
+            background: #dbe7ec;
+        }
+
+        /* ---------- THERAPIST GRID ---------- */
+        .therapist-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.8rem;
+        }
+        @media (min-width: 640px) {
+            .therapist-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        @media (min-width: 1200px) {
+            .therapist-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        /* ---------- THERAPIST CARD ---------- */
+        .card {
+            background: white;
+            border-radius: 24px;
+            box-shadow: 0 10px 20px rgba(0,32,40,0.03);
+            padding: 1.5rem 1.2rem;
+            border: 1px solid #ecf3f7;
+            transition: transform 0.2s, box-shadow 0.2s;
+            display: flex;
+            flex-direction: column;
+        }
+        .card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 18px 30px rgba(11,79,108,0.08);
+        }
+        .card-photo {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid white;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.04);
+            margin-bottom: 0.8rem;
+        }
+        .card h3 {
+            font-size: 1.25rem;
+            color: #0f4b5c;
+            margin-bottom: 0.25rem;
+        }
+        .title {
+            font-weight: 500;
+            color: #3c6e7e;
+            font-size: 0.9rem;
+            margin-bottom: 0.75rem;
+            border-bottom: 1px dashed #cde0e7;
+            padding-bottom: 0.6rem;
+        }
+        .detail-line {
+            font-size: 0.82rem;
+            display: flex;
+            align-items: baseline;
+            margin-bottom: 0.3rem;
+            color: #235f6e;
+        }
+        .detail-icon {
+            min-width: 1.5rem;
+            font-weight: 300;
+            opacity: 0.7;
+        }
+        .badge-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.3rem;
+            margin: 0.6rem 0 0.25rem;
+        }
+        .badge {
+            background: #e1f0f5;
+            padding: 0.2rem 0.8rem;
+            border-radius: 50px;
+            font-size: 0.7rem;
+            font-weight: 500;
+            color: #17505f;
+            letter-spacing: 0.01em;
+        }
+        .delete-btn {
+            margin-top: 1rem;
+            padding: 0.5rem;
+            background: none;
+            border: 1px solid #f1cfcf;
+            border-radius: 50px;
+            color: #b24747;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+        .delete-btn:hover {
+            background: #ffeaea;
+            border-color: #c66;
+        }
+        .empty-message {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 3rem 1rem;
+            background: #f9feff;
+            border-radius: 40px;
+            color: #2c6c80;
+            font-weight: 500;
+        }
+
+        /* ---------- ADMIN PANEL (TOGGLED) ---------- */
+        .admin-panel {
+            margin-top: 2.5rem;
+            background: #f1f6f9;
+            border-radius: 28px;
+            padding: 1.8rem;
+            border: 1px solid #cbdee6;
+            animation: slideFade 0.25s ease;
+        }
+        .admin-panel h2 {
+            color: #0b4f6c;
+            margin-bottom: 1.2rem;
+        }
+        .admin-form {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1rem;
+        }
+        @media (min-width: 640px) {
+            .admin-form {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+        .form-group label {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #266a7a;
+            margin-bottom: 0.2rem;
+            text-transform: uppercase;
+        }
+        .form-group input {
+            padding: 0.7rem 1rem;
+            border: 1px solid white;
+            border-radius: 14px;
+            font-size: 0.9rem;
+            background: white;
+            border: 1px solid #cde0e7;
+        }
+        .add-btn {
+            background: #0f7b9e;
+            border: none;
+            color: white;
+            padding: 0.8rem 1.8rem;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: 0.15s;
+            grid-column: 1 / -1;
+            margin-top: 0.5rem;
+        }
+        .add-btn:hover {
+            background: #0c627e;
+        }
+
+        @keyframes slideFade {
+            0% { opacity: 0; transform: translateY(-10px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+<div class="app-wrapper">
+
+    <!-- HEADER -->
+    <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap;">
+        <h1>🧘 TheraFind</h1>
+        <div class="admin-toggle">
+            <span style="font-size:0.9rem;">👤 Admin</span>
+            <label class="switch">
+                <input type="checkbox" id="adminToggleSwitch">
+                <span class="slider"></span>
+            </label>
+        </div>
+    </div>
+    <div class="subhead">
+        <span>Thoughtful therapy, instantly accessible</span>
+        <span class="result-count" id="resultCount">0 therapists</span>
+    </div>
+
+    <!-- MAIN DASHBOARD -->
+    <div class="dashboard">
+        <!-- ========== FILTER SIDEBAR ========== -->
+        <section class="filters-section">
+            <div class="filters-card" id="filterCard">
+                <div class="filter-header">
+                    <h2>🔍 Filter</h2>
+                    <button class="collapse-btn" id="collapseFiltersBtn" aria-label="Collapse filters">▼</button>
+                </div>
+                <div id="filterContent">
+                    <!-- Keyword search -->
+                    <input type="text" id="keywordSearch" class="search-input" placeholder="Search name, specialization, modalities..." autocomplete="off">
+
+                    <!-- Language multi-select (render via JS) -->
+                    <div class="filter-group">
+                        <label>🗣 Language</label>
+                        <div id="filterLanguage" class="filter-options"></div>
+                    </div>
+                    <!-- Education -->
+                    <div class="filter-group">
+                        <label>🎓 Education</label>
+                        <div id="filterEducation" class="filter-options"></div>
+                    </div>
+                    <!-- Location -->
+                    <div class="filter-group">
+                        <label>📍 Location</label>
+                        <div id="filterLocation" class="filter-options"></div>
+                    </div>
+                    <!-- Modalities -->
+                    <div class="filter-group">
+                        <label>🧖 Modalities</label>
+                        <div id="filterModalities" class="filter-options"></div>
+                    </div>
+                    <!-- Specialization -->
+                    <div class="filter-group">
+                        <label>📌 Specialization</label>
+                        <div id="filterSpecialization" class="filter-options"></div>
+                    </div>
+
+                    <button id="clearFiltersBtn" class="clear-btn">✖ Clear all filters</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========== DIRECTORY + ADMIN ========== -->
+        <section class="directory-section">
+            <!-- Therapist grid -->
+            <div id="therapistGrid" class="therapist-grid"></div>
+
+            <!-- ADMIN PANEL (hidden by default, toggle with switch) -->
+            <div id="adminPanel" class="admin-panel hidden">
+                <h2>➕ Add new therapist</h2>
+                <div class="admin-form">
+                    <div class="form-group"><label>Full name</label><input type="text" id="addName" placeholder="e.g. Maya Chen"></div>
+                    <div class="form-group"><label>Photo URL</label><input type="text" id="addPhoto" placeholder="https://..."></div>
+                    <div class="form-group"><label>Location</label><input type="text" id="addLocation" placeholder="Denver, CO"></div>
+                    <div class="form-group"><label>Languages</label><input type="text" id="addLanguages" placeholder="English, Spanish"></div>
+                    <div class="form-group"><label>Education</label><input type="text" id="addEducation" placeholder="MSW, LCSW"></div>
+                    <div class="form-group"><label>Modalities</label><input type="text" id="addModalities" placeholder="CBT, Mindfulness"></div>
+                    <div class="form-group"><label>Specializations</label><input type="text" id="addSpecialization" placeholder="Anxiety, Trauma"></div>
+                    <button id="addTherapistBtn" class="add-btn">➕ Add therapist & save</button>
+                </div>
+            </div>
+        </section>
+    </div>
+</div>
+
+<script>
+    (function(){
+        "use strict";
+
+        // ---------- DATA & LOCALSTORAGE ----------
+        const STORAGE_KEY = 'theraFind_therapists';
+
+        // ----- 8-10 sample therapists (preload) -----
+        const defaultTherapists = [
+            { id: '1', name: 'Dr. Maya Chen', title: 'Clinical Psychologist', photo: 'https://images.pexels.com/photos/5215024/pexels-photo-5215024.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2', location: 'Denver, CO', languages: ['English', 'Mandarin'], education: 'Ph.D., Yale', modalities: ['CBT', 'Mindfulness'], specialization: ['Anxiety', 'Depression'] },
+            { id: '2', name: 'James Rivera', title: 'Licensed Professional Counselor', photo: 'https://images.pexels.com/photos/697509/pexels-photo-697509.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2', location: 'Austin, TX', languages: ['English', 'Spanish'], education: 'M.Ed., UT Austin', modalities: ['Person-Centered', 'Trauma-Informed'], specialization: ['PTSD', 'Grief'] },
+            { id: '3', name: 'Dr. Sarah Okonkwo', title: 'Psychiatrist', photo: 'https://images.pexels.com/photos/3825586/pexels-photo-3825586.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2', location: 'Atlanta, GA', languages: ['English', 'Igbo'], education: 'M.D., Emory', modalities: ['Psychopharmacology', 'DBT'], specialization: ['Bipolar', 'Mood Disorders'] },
+            { id: '4', name: 'Elena Voss', title: 'Marriage & Family Therapist', photo: 'https://images.pexels.com/photos/3769021/pexels-photo-3769021.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2', location: 'Portland, OR', languages: ['English', 'German'], education: 'MA, Lewis & Clark', modalities: ['Family Systems', 'EMDR'], specialization: ['Couples', 'Trauma'] },
+            { id: '5', name: 'David Park', title: 'Art Therapist', photo: 'https://images.pexels.com/photos/614810/pexels-photo-614810.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2', location: 'Chicago, IL', languages: ['English', 'Korean'], education: 'MAAT, SAIC', modalities: ['Expressive Arts', 'Psychodynamic'], specialization: ['Creative Blocks', 'Self-esteem'] },
+            { id: '6', name: 'Dr. Amina Diallo', title: 'Clinical Social Worker', photo: 'https://images.pexels.com/photos/5876695/pexels-photo-5876695.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2', location: 'Washington, DC', languages: ['English', 'French'], education: 'DSW, Howard', modalities: ['Strengths-Based', 'CBT'], specialization: ['Racial Trauma', 'Immigration'] },
+            { id: '7', name: 'Mark Tuttle', title: 'Counselor', photo: 'https://images.pexels.com/photos/697507/pexels-photo-697507.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2', location: 'Seattle, WA', languages: ['English'], education: 'MA, Seattle U', modalities: ['ACT', 'Motivational Interviewing'], specialization: ['Addiction', 'Stress'] },
+            { id: '8', name: 'Linda Zhao', title: 'Child Therapist', photo: 'https://images.pexels.com/photos/4705530/pexels-photo-4705530.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2', location: 'San Francisco, CA', languages: ['English', 'Cantonese'], education: 'Ed.S., Stanford', modalities: ['Play Therapy', 'CBT'], specialization: ['Children', 'ADHD'] }
+        ];
+
+        // ---------- GLOBAL STATE ----------
+        let therapists = [];
+        let activeFilters = {
+            keyword: '',
+            languages: [],      // multi-select
+            education: [],      
+            location: [],       
+            modalities: [],     
+            specialization: []  
+        };
+
+        // ---------- DOM ELEMENTS ----------
+        const gridEl = document.getElementById('therapistGrid');
+        const resultCountEl = document.getElementById('resultCount');
+        const adminToggle = document.getElementById('adminToggleSwitch');
+        const adminPanel = document.getElementById('adminPanel');
+        const clearFiltersBtn = document.getElementById('clearFiltersBtn');
+        const keywordInput = document.getElementById('keywordSearch');
+        const collapseBtn = document.getElementById('collapseFiltersBtn');
+        const filterContent = document.getElementById('filterContent');
+
+        // filter container divs
+        const filterLanguageEl = document.getElementById('filterLanguage');
+        const filterEducationEl = document.getElementById('filterEducation');
+        const filterLocationEl = document.getElementById('filterLocation');
+        const filterModalitiesEl = document.getElementById('filterModalities');
+        const filterSpecializationEl = document.getElementById('filterSpecialization');
+
+        // ---------- INIT / LOCALSTORAGE ----------
+        function loadTherapists() {
+            const stored = localStorage.getItem(STORAGE_KEY);
+            if (stored) {
+                try {
+                    therapists = JSON.parse(stored);
+                } catch(e){ therapists = [...defaultTherapists]; }
+            } else {
+                therapists = [...defaultTherapists];
+            }
+            // ensure all therapists have id
+            therapists = therapists.map((t, idx) => ({ ...t, id: t.id || `t-${Date.now()}-${idx}` }));
+            _saveToLocal();
+        }
+        function _saveToLocal() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(therapists));
+        }
+
+        // ---------- RENDER GRID & FILTER UI ----------
+        function renderAll() {
+            buildFilterOptions();   // dynamic filter pills based on current therapists
+            applyFiltersAndRenderGrid();
+        }
+
+        // build unique filter pills from therapist data
+        function buildFilterOptions() {
+            const sets = {
+                languages: new Set(),
+                education: new Set(),
+                location: new Set(),
+                modalities: new Set(),
+                specialization: new Set()
+            };
+            therapists.forEach(t => {
+                t.languages?.forEach(l => sets.languages.add(l.trim()));
+                if (t.education) sets.education.add(t.education);
+                if (t.location) sets.location.add(t.location);
+                t.modalities?.forEach(m => sets.modalities.add(m.trim()));
+                t.specialization?.forEach(s => sets.specialization.add(s.trim()));
+            });
+
+            renderFilterGroup(filterLanguageEl, Array.from(sets.languages).sort(), 'languages', activeFilters.languages);
+            renderFilterGroup(filterEducationEl, Array.from(sets.education).sort(), 'education', activeFilters.education);
+            renderFilterGroup(filterLocationEl, Array.from(sets.location).sort(), 'location', activeFilters.location);
+            renderFilterGroup(filterModalitiesEl, Array.from(sets.modalities).sort(), 'modalities', activeFilters.modalities);
+            renderFilterGroup(filterSpecializationEl, Array.from(sets.specialization).sort(), 'specialization', activeFilters.specialization);
+        }
+
+        // helper: render filter buttons
+        function renderFilterGroup(container, values, filterKey, activeValues) {
+            if (!container) return;
+            container.innerHTML = '';
+            if (values.length === 0) {
+                container.innerHTML = '<span style="opacity:0.6; padding:0.4rem;">—</span>';
+                return;
+            }
+            values.forEach(v => {
+                const btn = document.createElement('button');
+                btn.textContent = v;
+                btn.classList.toggle('active', activeValues.includes(v));
+                btn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const activeArr = activeFilters[filterKey];
+                    const idx = activeArr.indexOf(v);
+                    if (idx === -1) activeArr.push(v);
+                    else activeArr.splice(idx, 1);
+                    renderFilterGroup(container, values, filterKey, activeFilters[filterKey]); // re-render active state
+                    applyFiltersAndRenderGrid();
+                });
+                container.appendChild(btn);
+            });
+        }
+
+        // ---------- FILTER + SORT + RENDER GRID ----------
+        function applyFiltersAndRenderGrid() {
+            const keyword = keywordInput.value.toLowerCase().trim();
+            activeFilters.keyword = keyword;
+
+            let filtered = therapists.filter(t => {
+                // keyword: name, specialization, modalities
+                if (keyword) {
+                    const inName = t.name.toLowerCase().includes(keyword);
+                    const inSpec = t.specialization?.some(s => s.toLowerCase().includes(keyword)) || false;
+                    const inMod = t.modalities?.some(m => m.toLowerCase().includes(keyword)) || false;
+                    if (!(inName || inSpec || inMod)) return false;
+                }
+                // language multi
+                if (activeFilters.languages.length > 0) {
+                    if (!t.languages?.some(l => activeFilters.languages.includes(l))) return false;
+                }
+                // education
+                if (activeFilters.education.length > 0 && !activeFilters.education.includes(t.education)) return false;
+                // location
+                if (activeFilters.location.length > 0 && !activeFilters.location.includes(t.location)) return false;
+                // modalities
+                if (activeFilters.modalities.length > 0) {
+                    if (!t.modalities?.some(m => activeFilters.modalities.includes(m))) return false;
+                }
+                // specialization
+                if (activeFilters.specialization.length > 0) {
+                    if (!t.specialization?.some(s => activeFilters.specialization.includes(s))) return false;
+                }
+                return true;
+            });
+
+            // Sort by name (A-Z) BONUS
+            filtered.sort((a,b) => a.name.localeCompare(b.name));
+
+            // Update result count
+            resultCountEl.textContent = `${filtered.length} therapist${filtered.length!==1?'s':''}`;
+
+            // render cards
+            if (filtered.length === 0) {
+                gridEl.innerHTML = `<div class="empty-message">✨ No therapists match your filters. Adjust or clear filters.</div>`;
+                return;
+            }
+
+            let html = '';
+            filtered.forEach(t => {
+                html += `<div class="card">
+                    <img class="card-photo" src="${escapeHtml(t.photo)}" alt="${escapeHtml(t.name)}" loading="lazy">
+                    <h3>${escapeHtml(t.name)}</h3>
+                    <div class="title">${escapeHtml(t.title || 'Therapist')}</div>
+                    <div class="detail-line"><span class="detail-icon">📍</span> ${escapeHtml(t.location)}</div>
+                    <div class="detail-line"><span class="detail-icon">🗣</span> ${escapeHtml(t.languages?.join(', ') || '')}</div>
+                    <div class="detail-line"><span class="detail-icon">🎓</span> ${escapeHtml(t.education)}</div>
+                    <div class="badge-group">${t.modalities?.map(m => `<span class="badge">${escapeHtml(m)}</span>`).join('') || ''}</div>
+                    <div class="badge-group">${t.specialization?.map(s => `<span class="badge" style="background:#dff0f5;">${escapeHtml(s)}</span>`).join('') || ''}</div>
+                    ${adminToggle.checked ? `<button class="delete-btn" data-id="${t.id}">🗑 Remove</button>` : ''}
+                </div>`;
+            });
+            gridEl.innerHTML = html;
+
+            // attach delete listeners if admin mode
+            if (adminToggle.checked) {
+                document.querySelectorAll('.delete-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const id = e.currentTarget.dataset.id;
+                        deleteTherapistById(id);
+                    });
+                });
+            }
+        }
+
+        function escapeHtml(unsafe) {
+            if (!unsafe) return '';
+            return String(unsafe).replace(/[&<>"]/g, function(m) {
+                if (m === '&') return '&amp;';
+                if (m === '<') return '&lt;';
+                if (m === '>') return '&gt;';
+                if (m === '"') return '&quot;';
+                return m;
+            });
+        }
+
+        // ---------- DELETE THERAPIST ----------
+        function deleteTherapistById(id) {
+            therapists = therapists.filter(t => t.id !== id);
+            _saveToLocal();
+            renderAll(); 
+        }
+
+        // ---------- ADD THERAPIST ----------
+        function addTherapistFromForm() {
+            const name = document.getElementById('addName').value.trim();
+            const photo = document.getElementById('addPhoto').value.trim();
+            const location = document.getElementById('addLocation').value.trim();
+            const languages = document.getElementById('addLanguages').value.split(',').map(s => s.trim()).filter(Boolean);
+            const education = document.getElementById('addEducation').value.trim();
+            const modalities = document.getElementById('addModalities').value.split(',').map(s => s.trim()).filter(Boolean);
+            const specialization = document.getElementById('addSpecialization').value.split(',').map(s => s.trim()).filter(Boolean);
+            if (!name || !location) { alert('Name and location required'); return; }
+            const newTherapist = {
+                id: `therapist-${Date.now()}`,
+                name, 
+                title: 'Counselor', 
+                photo: photo || 'https://images.pexels.com/photos/5327585/pexels-photo-5327585.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2',
+                location,
+                languages: languages.length ? languages : ['English'],
+                education: education || 'Graduate degree',
+                modalities: modalities.length ? modalities : ['CBT'],
+                specialization: specialization.length ? specialization : ['Wellness']
+            };
+            therapists.push(newTherapist);
+            _saveToLocal();
+            // Clear inputs
+            ['addName','addPhoto','addLocation','addLanguages','addEducation','addModalities','addSpecialization'].forEach(id => document.getElementById(id).value = '');
+            renderAll();
+        }
+
+        // ---------- CLEAR FILTERS ----------
+        function clearAllFilters() {
+            activeFilters = {
+                keyword: '',
+                languages: [],
+                education: [],
+                location: [],
+                modalities: [],
+                specialization: []
+            };
+            keywordInput.value = '';
+            renderAll();
+        }
+
+        // ---------- EVENT LISTENERS ----------
+        function bindEvents() {
+            adminToggle.addEventListener('change', function() {
+                adminPanel.classList.toggle('hidden', !this.checked);
+                renderAll();   // show/hide delete buttons
+            });
+
+            clearFiltersBtn.addEventListener('click', clearAllFilters);
+
+            keywordInput.addEventListener('input', function() {
+                activeFilters.keyword = this.value;
+                applyFiltersAndRenderGrid();
+            });
+
+            // add therapist
+            document.getElementById('addTherapistBtn').addEventListener('click', addTherapistFromForm);
+
+            // collapsible on mobile (simple toggle)
+            if (collapseBtn) {
+                collapseBtn.addEventListener('click', function(){
+                    const isHidden = filterContent.classList.toggle('hidden');
+                    collapseBtn.textContent = isHidden ? '▶' : '▼';
+                });
+            }
+        }
+
+        // ---------- INIT APP ----------
+        function init() {
+            loadTherapists();
+            renderAll();
+            bindEvents();
+        }
+
+        init();
+    })();
+</script>
+
+<!-- tiny note: sample photos from pexels (placeholder only, all free to use) -->
+</body>
+</html>
